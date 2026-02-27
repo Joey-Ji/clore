@@ -25,7 +25,7 @@ export function inspectCommand(): void {
   const cloreMdPath = resolve(cloreDir, 'clore.md');
   if (existsSync(cloreMdPath)) {
     const content = readFileSync(cloreMdPath, 'utf-8');
-    const lines = content.split('\n');
+    const lines = content.trimEnd().split('\n');
     const truncated = lines.slice(0, config.budgets.clore_md_max_lines);
 
     const cloreMdRatio = lines.length / config.budgets.clore_md_max_lines;
@@ -49,7 +49,7 @@ export function inspectCommand(): void {
   const indexMdPath = resolve(cloreDir, 'memory/index.md');
   if (existsSync(indexMdPath)) {
     const content = readFileSync(indexMdPath, 'utf-8');
-    const lines = content.split('\n');
+    const lines = content.trimEnd().split('\n');
     const truncated = lines.slice(0, config.budgets.index_md_max_lines);
 
     const indexRatio = lines.length / config.budgets.index_md_max_lines;

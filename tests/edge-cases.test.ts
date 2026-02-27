@@ -10,6 +10,30 @@ const CLI = resolve(import.meta.dirname, '..', 'dist', 'cli.js');
 
 const emptyInfo: ProjectInfo = { languages: [], frameworks: [], tools: [] };
 
+const EXPECTED_SCAFFOLD_FILES = [
+  '.clore/clore.md',
+  '.clore/config.yaml',
+  '.clore/memory/index.md',
+  '.clore/memory/project/conventions.md',
+  '.clore/memory/project/architecture.md',
+  '.clore/memory/project/stack.md',
+  '.clore/memory/domains/.gitkeep',
+  '.clore/memory/tasks/.gitkeep',
+  '.clore/memory/archive/.gitkeep',
+  '.clore/guidelines/extraction.md',
+  '.clore/guidelines/consolidation.md',
+  '.clore/guidelines/memory-management.md',
+  '.claude/hooks/clore-session-start.sh',
+  '.claude/rules/clore/memory-conventions.md',
+  '.claude/rules/clore/skill-conventions.md',
+  '.claude/skills/clore-recall/SKILL.md',
+  '.claude/skills/clore-remember/SKILL.md',
+  '.claude/skills/clore-consolidate/SKILL.md',
+  '.claude/skills/clore-extract/SKILL.md',
+  '.claude/skills/clore-snapshot/SKILL.md',
+  '.claude/skills/clore-status/SKILL.md',
+];
+
 beforeEach(() => {
   rmSync(TMP, { recursive: true, force: true });
   mkdirSync(TMP, { recursive: true });
@@ -25,8 +49,17 @@ describe('edge cases: scaffold generator', () => {
     mkdirSync(spacePath, { recursive: true });
 
     const { created } = generateScaffold(spacePath, emptyInfo);
-    expect(created.length).toBe(21);
+    expect(created).toHaveLength(EXPECTED_SCAFFOLD_FILES.length);
     expect(existsSync(resolve(spacePath, '.clore/clore.md'))).toBe(true);
+  });
+
+  it('generates stack.md with placeholder text when no stack detected', () => {
+    generateScaffold(TMP, emptyInfo);
+    const content = readFileSync(resolve(TMP, '.clore/memory/project/stack.md'), 'utf-8');
+
+    expect(content).toContain('Document languages and their versions as discovered.');
+    expect(content).toContain('Document frameworks and their versions as discovered.');
+    expect(content).toContain('Document development tools');
   });
 
   it('generates valid clore.md even with no detected stack', () => {
@@ -43,7 +76,7 @@ describe('edge cases: scaffold generator', () => {
     writeFileSync(resolve(TMP, '.claude/CLAUDE.md'), '# My project rules');
 
     const { created } = generateScaffold(TMP, emptyInfo);
-    expect(created.length).toBe(21);
+    expect(created).toHaveLength(EXPECTED_SCAFFOLD_FILES.length);
 
     // Original file should be untouched
     expect(readFileSync(resolve(TMP, '.claude/CLAUDE.md'), 'utf-8')).toBe('# My project rules');

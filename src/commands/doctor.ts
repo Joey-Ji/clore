@@ -3,16 +3,13 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { findProjectRoot } from '../util/git.js';
 import { readConfig } from '../util/config.js';
+import { countLines } from '../util/fs.js';
+import { CORE_SKILLS, EXPECTED_CONFIG_VERSION } from '../util/constants.js';
 
 export interface CheckResult {
   name: string;
   pass: boolean;
   fix?: string;
-}
-
-function countLines(filePath: string): number {
-  if (!existsSync(filePath)) return 0;
-  return readFileSync(filePath, 'utf-8').split('\n').length;
 }
 
 function isExecutable(filePath: string): boolean {
@@ -75,20 +72,12 @@ export function runDoctorChecks(projectRoot: string): CheckResult[] {
     fix: sessionStartFix,
   });
 
-  // 3. All 6 skill SKILL.md files exist
-  const skills = [
-    'clore-recall',
-    'clore-remember',
-    'clore-consolidate',
-    'clore-extract',
-    'clore-snapshot',
-    'clore-status',
-  ];
-  const missingSkills = skills.filter(
+  // 3. All skill SKILL.md files exist
+  const missingSkills = CORE_SKILLS.filter(
     (skill) => !existsSync(resolve(projectRoot, '.claude', 'skills', skill, 'SKILL.md')),
   );
   checks.push({
-    name: 'All 6 skill SKILL.md files exist',
+    name: `All ${CORE_SKILLS.length} skill SKILL.md files exist`,
     pass: missingSkills.length === 0,
     fix:
       missingSkills.length > 0
@@ -152,6 +141,17 @@ export function runDoctorChecks(projectRoot: string): CheckResult[] {
     fix: !hookExists
       ? 'Run `clore init --force` to recreate the hook script'
       : `Run \`chmod +x .claude/hooks/clore-session-start.sh\` to make it executable`,
+  });
+
+  // 8. Config version matches expected version
+  const configPath = resolve(projectRoot, '.clore', 'config.yaml');
+  const configExists = existsSync(configPath);
+  checks.push({
+    name: `config.yaml version is ${EXPECTED_CONFIG_VERSION}`,
+    pass: configExists && config.version === EXPECTED_CONFIG_VERSION,
+    fix: !configExists
+      ? 'Run `clore init` to create config.yaml'
+      : `Update config.yaml version from "${config.version}" to "${EXPECTED_CONFIG_VERSION}" or run \`clore init --force\``,
   });
 
   return checks;

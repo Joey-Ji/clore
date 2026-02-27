@@ -58,7 +58,13 @@ export function readConfig(projectRoot: string): CloreConfig {
   try {
     const raw = readFileSync(configPath, 'utf-8');
     const parsed = yaml.load(raw) as Partial<CloreConfig>;
-    return { ...DEFAULT_CONFIG, ...parsed };
+    return {
+      ...DEFAULT_CONFIG,
+      ...parsed,
+      budgets: { ...DEFAULT_CONFIG.budgets, ...(parsed.budgets ?? {}) },
+      layers: { ...DEFAULT_CONFIG.layers, ...(parsed.layers ?? {}) },
+      skills: { core: parsed.skills?.core ?? DEFAULT_CONFIG.skills.core },
+    };
   } catch {
     return DEFAULT_CONFIG;
   }

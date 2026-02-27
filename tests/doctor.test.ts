@@ -28,10 +28,10 @@ afterEach(() => {
 });
 
 describe('runDoctorChecks — all pass', () => {
-  it('returns 7 checks', () => {
+  it('returns 8 checks', () => {
     setupFullInstall();
     const checks = runDoctorChecks(TMP);
-    expect(checks).toHaveLength(7);
+    expect(checks).toHaveLength(8);
   });
 
   it('all checks pass on a clean install', () => {
@@ -232,5 +232,34 @@ describe('check 7 — session-start hook is executable', () => {
     setupFullInstall();
     const checks = runDoctorChecks(TMP);
     expect(checks[6].pass).toBe(true);
+  });
+});
+
+describe('check 8 — config version', () => {
+  it('fails when config.yaml does not exist', () => {
+    const checks = runDoctorChecks(TMP);
+    const check = checks[7];
+    expect(check.pass).toBe(false);
+    expect(check.fix).toMatch(/clore init/);
+  });
+
+  it('fails when config version is wrong', () => {
+    setupFullInstall();
+    // Overwrite config.yaml with a wrong version
+    writeFileSync(
+      resolve(TMP, '.clore/config.yaml'),
+      'version: "1.0.0"\n',
+    );
+    const checks = runDoctorChecks(TMP);
+    const check = checks[7];
+    expect(check.pass).toBe(false);
+    expect(check.fix).toContain('1.0.0');
+    expect(check.fix).toContain('2.0.0');
+  });
+
+  it('passes when config version matches expected', () => {
+    setupFullInstall();
+    const checks = runDoctorChecks(TMP);
+    expect(checks[7].pass).toBe(true);
   });
 });

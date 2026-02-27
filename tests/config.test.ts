@@ -58,6 +58,39 @@ layers:
     expect(config.layers.domains).toBe(false);
   });
 
+  it('deep-merges partial budgets with defaults', () => {
+    mkdirSync(resolve(TMP, '.clore'), { recursive: true });
+    writeFileSync(
+      resolve(TMP, '.clore/config.yaml'),
+      `budgets:
+  clore_md_max_lines: 300
+`,
+    );
+
+    const config = readConfig(TMP);
+    expect(config.budgets.clore_md_max_lines).toBe(300);
+    // Other budget keys should retain defaults
+    expect(config.budgets.index_md_max_lines).toBe(100);
+    expect(config.budgets.memory_file_max_lines).toBe(200);
+    expect(config.budgets.max_learnings_per_session).toBe(15);
+  });
+
+  it('deep-merges partial layers with defaults', () => {
+    mkdirSync(resolve(TMP, '.clore'), { recursive: true });
+    writeFileSync(
+      resolve(TMP, '.clore/config.yaml'),
+      `layers:
+  domains: false
+`,
+    );
+
+    const config = readConfig(TMP);
+    expect(config.layers.domains).toBe(false);
+    // Other layer keys should retain defaults
+    expect(config.layers.project).toBe(true);
+    expect(config.layers.tasks).toBe(true);
+  });
+
   it('returns defaults for corrupt config.yaml', () => {
     mkdirSync(resolve(TMP, '.clore'), { recursive: true });
     writeFileSync(resolve(TMP, '.clore/config.yaml'), '{{{{not yaml}}}}');

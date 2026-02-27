@@ -33,18 +33,32 @@ Describe how data flows through the system — entry points, processing, storage
 `;
 }
 
-export function stackMdTemplate(): string {
+import type { ProjectInfo } from '../../util/detect.js';
+
+export function stackMdTemplate(info?: ProjectInfo): string {
+  const languages = info?.languages?.length
+    ? info.languages.map((l) => `- ${l}`).join('\n')
+    : 'Document languages and their versions as discovered.';
+
+  const frameworks = info?.frameworks?.length
+    ? info.frameworks.map((f) => `- ${f}`).join('\n')
+    : 'Document frameworks and their versions as discovered.';
+
+  const tools = info?.tools?.length
+    ? info.tools.map((t) => `- ${t}`).join('\n')
+    : 'Document development tools (build systems, linters, test runners, etc.).';
+
   return `# Stack
 
 Languages, frameworks, tools, and versions.
 
 ## Languages
-Document languages and their versions as discovered.
+${languages}
 
 ## Frameworks
-Document frameworks and their versions as discovered.
+${frameworks}
 
 ## Tools
-Document development tools (build systems, linters, test runners, etc.).
+${tools}
 `;
 }
