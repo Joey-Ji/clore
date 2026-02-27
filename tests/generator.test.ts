@@ -12,6 +12,30 @@ const baseInfo: ProjectInfo = {
   tools: ['npm', 'Vitest'],
 };
 
+const EXPECTED_SCAFFOLD_FILES = [
+  '.clore/clore.md',
+  '.clore/config.yaml',
+  '.clore/memory/index.md',
+  '.clore/memory/project/conventions.md',
+  '.clore/memory/project/architecture.md',
+  '.clore/memory/project/stack.md',
+  '.clore/memory/domains/.gitkeep',
+  '.clore/memory/tasks/.gitkeep',
+  '.clore/memory/archive/.gitkeep',
+  '.clore/guidelines/extraction.md',
+  '.clore/guidelines/consolidation.md',
+  '.clore/guidelines/memory-management.md',
+  '.claude/hooks/clore-session-start.sh',
+  '.claude/rules/clore/memory-conventions.md',
+  '.claude/rules/clore/skill-conventions.md',
+  '.claude/skills/clore-recall/SKILL.md',
+  '.claude/skills/clore-remember/SKILL.md',
+  '.claude/skills/clore-consolidate/SKILL.md',
+  '.claude/skills/clore-extract/SKILL.md',
+  '.claude/skills/clore-snapshot/SKILL.md',
+  '.claude/skills/clore-status/SKILL.md',
+];
+
 beforeEach(() => {
   rmSync(TMP, { recursive: true, force: true });
   mkdirSync(TMP, { recursive: true });
@@ -52,8 +76,7 @@ describe('generateScaffold', () => {
   it('creates all expected files', () => {
     const { created } = generateScaffold(TMP, baseInfo);
 
-    // Should create 21 files
-    expect(created.length).toBe(21);
+    expect(created).toHaveLength(EXPECTED_SCAFFOLD_FILES.length);
 
     const criticalFiles = [
       '.clore/clore.md',
@@ -91,6 +114,16 @@ describe('generateScaffold', () => {
     const stats = statSync(hookPath);
     // Check executable bit (owner)
     expect(stats.mode & 0o100).toBeTruthy();
+  });
+
+  it('populates stack.md with detected languages and tools', () => {
+    generateScaffold(TMP, baseInfo);
+    const content = readFileSync(resolve(TMP, '.clore/memory/project/stack.md'), 'utf-8');
+
+    expect(content).toContain('- TypeScript');
+    expect(content).toContain('- React');
+    expect(content).toContain('- npm');
+    expect(content).toContain('- Vitest');
   });
 
   it('does not overwrite existing files without --force', () => {
@@ -166,6 +199,27 @@ describe('generateScaffold', () => {
     const statusSkill = readFileSync(resolve(TMP, '.claude/skills/clore-status/SKILL.md'), 'utf-8');
     expect(statusSkill).toMatch(/^---\nname: clore-status/);
     expect(statusSkill).toContain('user_invocable: true');
+  });
+
+  it('session-start hook respects custom budget values from config', () => {
+    // Pre-create config.yaml with custom budgets before scaffolding
+    mkdirSync(resolve(TMP, '.clore'), { recursive: true });
+    writeFileSync(
+      resolve(TMP, '.clore/config.yaml'),
+      `version: "2.0.0"
+budgets:
+  clore_md_max_lines: 350
+  index_md_max_lines: 150
+`,
+    );
+
+    generateScaffold(TMP, baseInfo, { force: true });
+    const hook = readFileSync(resolve(TMP, '.claude/hooks/clore-session-start.sh'), 'utf-8');
+
+    expect(hook).toContain('head -n 350');
+    expect(hook).toContain('head -n 150');
+    expect(hook).not.toContain('head -n 200');
+    expect(hook).not.toContain('head -n 100');
   });
 
   it('session-start hook reads clore.md and index.md with v2 budgets', () => {

@@ -1,4 +1,4 @@
-export function sessionStartHookTemplate(): string {
+export function sessionStartHookTemplate(cloreMdMaxLines: number, indexMdMaxLines: number): string {
   return `#!/usr/bin/env bash
 # Clore SessionStart Hook
 # Injects .clore/clore.md + memory/index.md into session context
@@ -25,17 +25,17 @@ clore_inject() {
   echo "--- CLORE CONTEXT START ---"
   echo ""
 
-  # Inject clore.md (truncate at 200 lines)
+  # Inject clore.md (truncate at ${cloreMdMaxLines} lines)
   if [ -f "$CLORE_MD" ]; then
     echo "## Project Context (clore.md)"
-    head -n 200 "$CLORE_MD"
+    head -n ${cloreMdMaxLines} "$CLORE_MD"
     echo ""
   fi
 
-  # Inject memory index (truncate at 100 lines)
+  # Inject memory index (truncate at ${indexMdMaxLines} lines)
   if [ -f "$INDEX_MD" ]; then
     echo "## Memory Index"
-    head -n 100 "$INDEX_MD"
+    head -n ${indexMdMaxLines} "$INDEX_MD"
     echo ""
   fi
 

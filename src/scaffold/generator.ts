@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync, chmodSync } from 'node:fs';
 import { resolve, basename } from 'node:path';
 import type { ProjectInfo } from '../util/detect.js';
+import { readConfig } from '../util/config.js';
 import { cloreMdTemplate } from './templates/clore-md.js';
 import { configYamlTemplate } from './templates/config-yaml.js';
 import { indexMdTemplate } from './templates/index-md.js';
@@ -41,6 +42,7 @@ export function generateScaffold(
   options: GenerateOptions = {},
 ): { created: string[]; skipped: string[] } {
   const projectName = basename(projectRoot);
+  const config = readConfig(projectRoot);
   const created: string[] = [];
   const skipped: string[] = [];
 
@@ -81,7 +83,7 @@ export function generateScaffold(
     // Project memory layer
     { path: '.clore/memory/project/conventions.md', content: conventionsMdTemplate() },
     { path: '.clore/memory/project/architecture.md', content: architectureMdTemplate() },
-    { path: '.clore/memory/project/stack.md', content: stackMdTemplate() },
+    { path: '.clore/memory/project/stack.md', content: stackMdTemplate(projectInfo) },
 
     // Gitkeep files for empty dirs
     { path: '.clore/memory/domains/.gitkeep', content: '' },
@@ -94,7 +96,7 @@ export function generateScaffold(
     { path: '.clore/guidelines/memory-management.md', content: memoryManagementGuidelineTemplate() },
 
     // Claude Code hooks
-    { path: '.claude/hooks/clore-session-start.sh', content: sessionStartHookTemplate(), executable: true },
+    { path: '.claude/hooks/clore-session-start.sh', content: sessionStartHookTemplate(config.budgets.clore_md_max_lines, config.budgets.index_md_max_lines), executable: true },
 
     // Claude Code rules
     { path: '.claude/rules/clore/memory-conventions.md', content: memoryConventionsRuleTemplate() },

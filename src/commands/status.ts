@@ -1,13 +1,10 @@
 import chalk from 'chalk';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { findProjectRoot } from '../util/git.js';
 import { readConfig } from '../util/config.js';
-
-function countLines(filePath: string): number {
-  if (!existsSync(filePath)) return 0;
-  return readFileSync(filePath, 'utf-8').split('\n').length;
-}
+import { countLines, hasCloreSessionHook } from '../util/fs.js';
+import { CORE_SKILLS } from '../util/constants.js';
 
 function countFilesInDir(dirPath: string): number {
   if (!existsSync(dirPath)) return 0;
@@ -77,32 +74,10 @@ export function statusCommand(): void {
   // Hooks & Skills
   console.log();
   console.log(chalk.bold('Integration'));
-  const settingsPath = resolve(projectRoot, '.claude', 'settings.json');
-  if (existsSync(settingsPath)) {
-    try {
-      const settings = JSON.parse(readFileSync(settingsPath, 'utf-8'));
-      const hooks = settings.hooks || {};
-      const hasSessionStart = (hooks.SessionStart || []).some(
-        (group: { hooks?: Record<string, string>[] }) =>
-          group.hooks?.some((h) => h.command?.includes('clore-session-start')),
-      );
-      console.log(`  SessionStart hook: ${hasSessionStart ? chalk.green('✓') : chalk.red('✗')}`);
-    } catch {
-      console.log(chalk.yellow('  Could not parse .claude/settings.json'));
-    }
-  } else {
-    console.log(chalk.yellow('  .claude/settings.json not found'));
-  }
+  const hasSessionStart = hasCloreSessionHook(projectRoot);
+  console.log(`  SessionStart hook: ${hasSessionStart ? chalk.green('✓') : chalk.red('✗')}`);
 
-  const skills = [
-    'clore-recall',
-    'clore-remember',
-    'clore-consolidate',
-    'clore-extract',
-    'clore-snapshot',
-    'clore-status',
-  ];
-  for (const skill of skills) {
+  for (const skill of CORE_SKILLS) {
     const skillPath = resolve(projectRoot, '.claude', 'skills', skill, 'SKILL.md');
     const exists = existsSync(skillPath);
     console.log(`  /${skill}: ${exists ? chalk.green('✓') : chalk.red('✗')}`);
